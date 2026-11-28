@@ -1,2 +1,0 @@
-# Christiepharm.
-ChristieSpecial's Pharmlab
