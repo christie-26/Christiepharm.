@@ -425,5 +425,7 @@ renderCart();document.querySelectorAll('.modal').forEach(m=>m.addEventListener('
  async function staff(out){let rows=await call(window.christieSupabase.from('staff_access_requests').select('id,requested_role,requested_department,job_title,status,created_at').order('created_at',{ascending:false}).limit(100));out.innerHTML=panel('Staff access request oversight',table(['Role','Department','Job title','Status','Submitted'],rows.map(x=>[x.requested_role,x.requested_department,x.job_title||'',x.status,new Date(x.created_at).toLocaleDateString()]))+'<p>Staff approvals and role assignment remain CEO-only.</p>');}
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 
 </body></html>
