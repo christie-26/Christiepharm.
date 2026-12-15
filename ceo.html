@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CEO Dashboard - Christie Pharm</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<style>body{font-family:Arial;padding:16px;background:#fff8ec}h1{color:#7a3b00}.card{background:#fff;padding:14px;border-radius:12px;margin:10px 0;box-shadow:0 2px 8px #0001}button{background:#7a3b00;color:#fff;border:0;padding:10px 14px;border-radius:8px}input{padding:10px;width:100%;margin:6px 0;border:1px solid #ddd;border-radius:8px}.notif{background:#fff3cd;padding:10px;border-radius:8px;margin:6px 0}</style>
+</head><body>
+<h1>CEO Dashboard 👑</h1><p>CEO: <b id="ceoEmail"></b> | You see ALL - Admin, Staff, Orders, Lab, Consultation, Training</p>
+<div id="login" class="card"><h3>CEO Login</h3><input id="email" placeholder="Email"><input id="pass" type="password" placeholder="Password"><button onclick="login()">Login as CEO</button><p id="msg"></p></div>
+<div id="dash" style="display:none">
+<div class="card"><h3>🔔 CEO Notification Centre - You receive ALL info here + Email to onalochristianah@gmail.com</h3><div id="notifs">Loading...</div><button onclick="loadNotifs()">Refresh Notifications</button></div>
+<div class="card"><h3>Overview Across Website</h3><p>Staff: <b id="cStaff">-</b> | Admins: <b id="cAdmin">-</b> | Departments: <b id="cDept">-</b> | Orders: <b id="cOrders">-</b></p></div>
+<div class="card"><h3>Admins Under You</h3><div id="adminList"></div></div>
+<div class="card"><h3>All Staff (Across All Departments)</h3><div id="staffList"></div></div>
+<div class="card"><h3>All Orders / Activities</h3><div id="ordersList"></div></div>
+<div class="card"><h3>CEO Action: Add / Remove Admin</h3><input id="aEmail" placeholder="Admin email"><button onclick="addAdmin()">Make Admin (Under CEO)</button></div>
+</div>
+<script>
+const supabase = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+async function login(){
+  const email=document.getElementById('email').value, pass=document.getElementById('pass').value;
+  const {data,error}=await supabase.auth.signInWithPassword({email,password:pass});
+  if(error){document.getElementById('msg').innerText=error.message;return;}
+  const {data:u}=await supabase.from('admin_users').select('*').eq('email',email).single();
+  if(!u || u.role!=='ceo'){document.getElementById('msg').innerText='You are not CEO. CEO is onalochristianah@gmail.com';return;}
+  document.getElementById('ceoEmail').innerText=email;
+  document.getElementById('login').style.display='none';document.getElementById('dash').style.display='block';load();loadNotifs();
+}
+async function load(){
+  const {data:s}=await supabase.from('staff').select('*'); document.getElementById('cStaff').innerText=s?.length||0;
+  document.getElementById('staffList').innerHTML=(s||[]).map(x=>`<p>${x.full_name||x.name} - ${x.role} - ${x.department}</p>`).join('')||'No staff yet';
+  const {data:a}=await supabase.from('admin_users').select('*'); document.getElementById('cAdmin').innerText=a?.length||0;
+  document.getElementById('adminList').innerHTML=(a||[]).map(x=>`<p>${x.email} - ${x.role}</p>`).join('');
+  const {data:d}=await supabase.from('departments').select('*'); document.getElementById('cDept').innerText=d?.length||0;
+  const {data:o}=await supabase.from('orders').select('*'); document.getElementById('cOrders').innerText=o?.length||0;
+  document.getElementById('ordersList').innerHTML=(o||[]).map(x=>`<p>${x.id} - ${x.status||''} - ${x.total||''}</p>`).join('')||'No orders yet';
+}
+async function loadNotifs(){
+  const {data:n}=await supabase.from('notifications').select('*').order('created_at',{ascending:false}).limit(20);
+  document.getElementById('notifs').innerHTML=(n||[]).map(x=>`<div class="notif"><b>${x.title}</b><br>${x.message}<br><small>${x.created_at}</small></div>`).join('')||'No notifications yet';
+}
+async function addAdmin(){
+  const e=document.getElementById('aEmail').value;
+  await supabase.from('admin_users').insert([{email:e,role:'admin'}]); alert('Admin added under CEO'); load();
+}
+</script></body></html>
