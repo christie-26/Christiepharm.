@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Dashboard - Christie Pharm</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<style>body{font-family:Arial;padding:16px;background:#f6f8fb}h1{color:#0b6b4a}.card{background:#fff;padding:14px;border-radius:12px;margin:10px 0;box-shadow:0 2px 8px #0001}button{background:#0b6b4a;color:#fff;border:0;padding:10px 14px;border-radius:8px}input,select{padding:10px;width:100%;margin:6px 0;border:1px solid #ddd;border-radius:8px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #eee;padding:8px;text-align:left}</style>
+</head><body>
+<h1>Admin Dashboard</h1><p>Admin: <b id="adminEmail"></b> | Reports to: CEO (onalochristianah@gmail.com)</p>
+<div id="login" class="card"><h3>Admin Login</h3><input id="email" placeholder="Email"><input id="pass" type="password" placeholder="Password"><button onclick="login()">Login</button><p id="msg"></p></div>
+<div id="dash" style="display:none">
+<div class="card"><h3>Overview</h3><p>Staff: <b id="cStaff">-</b> | Departments: <b id="cDept">-</b> | Orders: <b id="cOrders">-</b></p></div>
+<div class="card"><h3>Add Staff (CEO go see am)</h3><input id="sName" placeholder="Full name"><input id="sRole" placeholder="Role e.g Pharmacist"><input id="sDept" placeholder="Department"><button onclick="addStaff()">Add Staff + Notify CEO</button></div>
+<div class="card"><h3>Staff List</h3><div id="staffList"></div></div>
+<div class="card"><h3>Orders / Consultations / Lab</h3><div id="ordersList"></div></div>
+<div class="card"><h3>Send Report to CEO</h3><input id="report" placeholder="Type report for CEO..."><button onclick="sendReport()">Send to CEO</button></div>
+</div>
+<script>
+const supabase = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+async function login(){
+  const email=document.getElementById('email').value, pass=document.getElementById('pass').value;
+  const {data,error}=await supabase.auth.signInWithPassword({email,password:pass});
+  if(error){document.getElementById('msg').innerText=error.message;return;}
+  const {data:u}=await supabase.from('admin_users').select('*').eq('email',email).single();
+  if(!u || u.role!=='admin'){document.getElementById('msg').innerText='You are not Admin. Admin is christianahonalo@gmail.com';return;}
+  document.getElementById('adminEmail').innerText=email;
+  document.getElementById('login').style.display='none';document.getElementById('dash').style.display='block';load();
+}
+async function load(){
+  const {data:s}=await supabase.from('staff').select('*'); document.getElementById('cStaff').innerText=s?.length||0;
+  document.getElementById('staffList').innerHTML=(s||[]).map(x=>`<p>${x.full_name||x.name} - ${x.role} - ${x.department}</p>`).join('')||'No staff yet';
+  const {data:o}=await supabase.from('orders').select('*'); document.getElementById('cOrders').innerText=o?.length||0;
+  document.getElementById('ordersList').innerHTML=(o||[]).map(x=>`<p>${x.id} - ${x.status||''} - ${x.total||''}</p>`).join('')||'No orders yet - check consultations/lab tables too';
+  const {data:d}=await supabase.from('departments').select('*'); document.getElementById('cDept').innerText=d?.length||0;
+}
+async function addStaff(){
+  const name=document.getElementById('sName').value, role=document.getElementById('sRole').value, dept=document.getElementById('sDept').value;
+  await supabase.from('staff').insert([{full_name:name,role,department:dept}]);
+  await supabase.from('notifications').insert([{to_role:'ceo',title:'New Staff Added by Admin',message:`Admin added ${name} as ${role} in ${dept}`,type:'staff'}]);
+  alert('Staff added + CEO notified'); load();
+}
+async function sendReport(){
+  const m=document.getElementById('report').value;
+  await supabase.from('notifications').insert([{to_role:'ceo',title:'Admin Report',message:m,type:'report'}]);
+  alert('Report sent to CEO'); document.getElementById('report').value='';
+}
+</script></body></html>
